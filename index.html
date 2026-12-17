@@ -1,1 +1,944 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyboard Theme Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { color-scheme: dark; --page:#12131A; --card:#1C1E28; --btn:#282B3B; --text:#ECEDF3; --line:#383C50; --accent:#6172F3; }
+  :root[data-mode=light] { color-scheme: light; --page:#EEEDF5; --card:#FFFFFF; --btn:#E3E2EE; --text:#1D1E2A; --line:#CBC9DA; }
+  body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: var(--page); color: var(--text); padding: 10px 10px 90px; }
+  main { max-width: 480px; margin: auto; }
+  button, .btn, input, select { font: inherit; color: inherit; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  h1 { font-size: 19px; } h2 { font-size: 16px; margin: 22px 0 10px; }
+  button, .btn { border: 0; border-radius: 12px; background: var(--btn); padding: 10px 8px; text-align: center; cursor: pointer; }
+  button.main, button.on { background: var(--accent); color: #fff; }
+  #top { position: sticky; top: 0; z-index: 1; background: var(--page); padding-bottom: 8px; }
+  #kb { padding: 6px 4px 14px; border-radius: 16px; box-shadow: 0 8px 20px #0005; }
+  .row { display: flex; gap: 4px; margin-top: 7px; }
+  .key { min-width: 0; height: 42px; border: 0; padding: 0; font-size: 18px; box-shadow: 0 3px 0 #0005; }
+  .key.sel { outline: 3px solid #fff; box-shadow: 0 0 0 5px #000; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #tools { margin-top: 8px; }
+  #multi { margin-bottom: 8px; }
+  .field { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--card); padding: 10px 14px; border-radius: 12px; margin-top: 6px; }
+  input:not([type]), textarea { background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  input:not([type]) { max-width: 55%; }
+  input[type=range], input[type=checkbox] { accent-color: var(--accent); }
+  input[type=color] { width: 44px; height: 30px; border: 2px solid var(--line); border-radius: 8px; background: none; overflow: hidden; cursor: pointer; }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: 0; }
+  .seg { display: flex; gap: 6px; } .seg button { flex: 1; }
+  #presets { margin-top: 8px; }
+  #presets button[hidden] { display: none; }
+  #presets button { font-size: 14px; line-height: 1.2; min-height: 62px; border: 2px solid transparent; }
+  #presets button.on { border-color: var(--text); }
+  .dots { display: flex; justify-content: center; gap: 3px; margin-top: 6px; }
+  .dots i { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #8886; }
+  textarea { width: 100%; height: 150px; margin: 8px 0; font: 11px monospace; color: inherit; }
+  .modal { position: fixed; inset: 0; background: #000A; display: none; align-items: flex-end; justify-content: center; z-index: 5; }
+  .modal.open { display: flex; }
+  .sheet { width: 100%; max-width: 480px; background: var(--card); border-radius: 22px 22px 0 0; padding: 20px; animation: up .25s; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  #ask { align-items: center; padding: 20px; }
+  #ask .sheet { max-width: 340px; border-radius: 22px; text-align: center; border-top: 5px solid var(--accent); }
+  #askMsg { margin-top: 8px; opacity: .8; }
+  #sv { height: 170px; border-radius: 12px; position: relative; touch-action: none; }
+  #dot { position: absolute; width: 20px; height: 20px; margin: -10px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 4px #000; pointer-events: none; }
+  #hue { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 14px 0; border-radius: 8px; background: linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00); }
+  #hue::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 4px solid #1C1E28; }
+  .hexrow { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  #prev { width: 46px; height: 46px; border-radius: 12px; border: 2px solid var(--line); }
+  #hex { flex: 1; max-width: none !important; text-transform: uppercase; }
+  #swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+  #swatches button { height: 30px; border: 1px solid var(--line); }
+  #toasts { position: fixed; bottom: 16px; left: 12px; right: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 9; pointer-events: none; }
+  .toast { display: flex; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--line); padding: 8px 18px 8px 8px; border-radius: 30px; box-shadow: 0 6px 20px #0006; animation: up .25s; }
+  .toast b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #1F9D6B; color: #fff; }
+  .toast.bad b { background: #E5484D; }
+  @keyframes up { from { transform: translateY(16px); opacity: 0; } }
+
+  :root { --page:#0F1020; --card:#191B30; --btn:#252844; --line:#33375A; --accent:#6C5CE7; }
+  :root[data-mode=light] { --page:#F1F2FA; --card:#fff; --btn:#E6E7F5; --line:#D3D5EA; }
+  body { transition: background .35s, color .35s; -webkit-tap-highlight-color: transparent; }
+  h1 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+  h2 { font-weight: 800; margin-top: 26px; }
+  button, .btn { font-weight: 600; font-size: 14px; transition: transform .15s, filter .15s, background .25s, border-color .2s; }
+  button:active, .btn:active { transform: scale(.95); }
+  button:hover, .btn:hover { filter: brightness(1.08); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.main, button.on { background: linear-gradient(135deg, #6C5CE7, #4F7DF3); }
+  .seg { background: var(--card); padding: 4px; border-radius: 14px; }
+  .seg button:not(.on) { background: transparent; }
+  .panel { background: var(--card); border-radius: 16px; margin-top: 10px; padding: 2px 0; }
+  .panel .field { background: none; margin: 0; border-radius: 0; min-height: 52px; font-size: 14px; }
+  .panel .field + .field { border-top: 1px solid var(--line); }
+  input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; border-radius: 20px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; }
+  input[type=checkbox]::after { content: ""; position: absolute; width: 20px; height: 20px; top: 3px; left: 3px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  input[type=checkbox]:checked { background: var(--accent); }
+  input[type=checkbox]:checked::after { transform: translateX(18px); }
+  #kb { transition: background .4s; }
+  .wave .key { animation: pop .35s backwards; }
+  @keyframes pop { from { transform: scale(.5); opacity: 0; } }
+  header, main > h2, main > .seg, .panel, #presets { animation: up .5s backwards; }
+  .panel { animation-delay: .08s; }
+  .modal.open { animation: fade .2s; }
+  @keyframes fade { from { opacity: 0; } }
+  #ask .sheet { animation: zoom .25s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes zoom { from { transform: scale(.85); opacity: 0; } }
+  .toast { position: relative; overflow: hidden; font-size: 14px; transition: opacity .25s, transform .25s; }
+  .toast::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--accent); transform-origin: left; animation: drain 2.2s linear forwards; }
+  @keyframes drain { to { transform: scaleX(0); } }
+  .toast.out { opacity: 0; transform: translateY(12px); }
+  #crop { padding: 10px 14px; border-top: 1px solid var(--line); animation: up .3s; }
+  #crop[hidden] { display: none; }
+  #cv { width: 100%; display: block; border-radius: 12px; border: 2px dashed var(--accent); touch-action: none; cursor: move; }
+  #zoom { width: 100%; margin-top: 10px; }
+  #live { height: 56px; word-break: break-all; }
+  .field[hidden] { display: none; }
+  #brushBtn { display: block; margin: 0 0 8px auto; padding: 5px 12px; font-size: 12px; border-radius: 20px; }
+  .painting .key { cursor: copy; }
+  .dev-credit { text-align: center; font-size: 12px; opacity: .65; margin-top: 4px; margin-bottom: 12px; letter-spacing: .02em; }
+  @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Keyboard Theme Studio</h1><button id="mode"></button></header>
+  <p class="dev-credit">Developed by Gobinda</p>
+  <div id="top">
+    <div id="kb"></div>
+    <div class="grid" id="tools">
+      <button id="mix" class="main">🔀 Shuffle</button>
+      <button id="shade" class="main">🎨 New shade</button>
+      <button id="reset">↺ Reset</button>
+    </div>
+  </div>
+
+  <h2>Edit key: <span id="selName"></span></h2>
+  <button type="button" id="brushBtn" aria-pressed="false">🖌️ Painter</button>
+  <div class="grid" id="multi">
+    <button id="multiBtn" aria-pressed="false">Multi-select</button>
+    <button data-g="qwertyuiopasdfghjklzxcvbnm">Letters</button>
+    <button data-g="1234567890">Numbers</button>
+  </div>
+  <div class="seg" id="scope"><button data-s="one" class="on">Selected keys</button><button data-s="all">All keys</button></div>
+  <div class="panel">
+  <label class="field">Key color <input type="color" data-p="background"></label>
+  <label class="field">Text color <input type="color" data-p="foreground"></label>
+  <label class="field">Pressed color <input type="color" data-p="pressedBackground"></label>
+  <label class="field">Corner radius <input type="range" min="0" max="26" data-p="cornerRadiusDp"></label>
+  <label class="field">Key glass <input type="range" id="glass" min="0" max="95" step="5" value="0"></label>
+  <label class="field">Opacity <input type="range" min="0.2" max="1" step="0.05" data-p="alpha"></label>
+  <label class="field">Pill shape <input type="checkbox" data-p="isPill"></label>
+  <label class="field">Stroke width <input type="range" id="strokeW" min="0" max="4" step="0.5" value="0"></label>
+  <label class="field">Stroke color <input type="color" id="strokeC" value="#ffffff"></label>
+  <label class="field">Shadow depth <input type="range" id="shadowW" min="0" max="8" step="1" value="0"></label>
+  <label class="field">Shadow color <input type="color" id="shadowC" value="#000000"></label>
+  <label class="field">Background <input type="color" id="bg"></label>
+  <label class="field">Background image <span class="btn">Choose<input type="file" id="img" accept="image/*" hidden></span></label>
+  <div id="crop" hidden>
+    <canvas id="cv" aria-label="Drag to move the image"></canvas>
+    <input type="range" id="zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
+    <textarea id="live" readonly aria-label="Live Base64"></textarea>
+    <div class="grid" style="grid-template-columns:1fr 1fr"><button type="button" id="copy64">Copy Base64</button><button type="button" id="cropDone" class="main">Done</button></div>
+    <small id="size"></small>
+  </div>
+  <label class="field">Paste Base64 <input id="b64" placeholder="/9j/4AAQ..."></label>
+  <label class="field" id="noimgRow" hidden>Remove image <button type="button" id="noimg">Remove</button></label>
+  <label class="field">Theme name <input id="tname"></label>
+  <label class="field">Author <input id="author" placeholder="Type Author name.."></label>
+  </div>
+
+  <h2>100 presets</h2>
+  <div class="seg" id="filter"><button data-f="all" class="on">All</button><button data-f="dark">Dark</button><button data-f="light">Light</button><button data-f="grad">Gradient</button></div>
+  <div class="grid" id="presets"></div>
+
+  <h2>Theme code</h2>
+  <div class="grid">
+    <button id="copy">Copy</button>
+    <button id="download">Download</button>
+    <label class="btn">Open file<input type="file" id="file" hidden></label>
+  </div>
+  <textarea id="out"></textarea>
+  <div class="grid"><button id="apply">Apply code</button></div>
+</main>
+
+<div class="modal" id="modal">
+  <div class="sheet" role="dialog" aria-label="Pick a color">
+    <div id="sv"><div id="dot"></div></div>
+    <input type="range" id="hue" min="0" max="360" aria-label="Hue">
+    <div class="hexrow"><div id="prev"></div><input id="hex" maxlength="7" aria-label="Hex code"></div>
+    <div id="swatches"></div>
+    <div class="two"><button id="cancel">Cancel</button><button id="ok" class="main">Done</button></div>
+  </div>
+</div>
+<div class="modal" id="ask">
+  <div class="sheet" role="alertdialog" aria-labelledby="askTitle">
+    <h3 id="askTitle"></h3><p id="askMsg"></p>
+    <div class="two"><button id="no">Cancel</button><button id="yes" class="main">Continue</button></div>
+  </div>
+</div>
+<div id="toasts" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const all$ = q => document.querySelectorAll(q);
+// name, background, color1, color2, color3, accent
+const P = `Orbit,101318,191C21,41454E,727679,CE2810
+Midnight,0B1026,18204A,26306B,3A4690,FFC857
+Ocean,0B3C5D,D9EEF5,A8D8E8,7FC4D9,F2A65A
+Forest,1F3D2B,E8F0DA,C9DBAE,A7C58F,D98E32
+Rose,F6C9D8,FFF5F8,F9DCE6,EE9DB7,C9436F
+Lavender,BCB2CB,F6EFDC,C9B6E2,A3D9D2,EB9C92
+Mint,CDEBE0,FFFFFF,DFF5EC,A8DCC8,2F9E7A
+Sunset,2D1B3D,5C2A55,9C3D5C,D9634C,F6B042
+Desert,D9B98C,F7EBD5,EBD3AA,C99A6B,8C4A2F
+Coffee,3B2A20,EFE3D3,CBB096,8E6B52,D08C45
+Neon,0A0A12,161625,23233A,32325A,39FF14
+Cyber,120A2A,21104A,351A6E,4B2596,00E5FF
+Cherry,3A0711,6B0F1F,8F1D2C,B8323F,FFD6D9
+Ice,DCEAF4,FFFFFF,EDF5FB,C3DAEC,3B82C4
+Lemon,F4E66B,FFFDE7,FFF6B0,DCE35B,4F7D12
+Tangerine,F27A1A,FFF3E6,FFD9B3,FFB56B,7A2E00
+Sky,8EC9F0,FFFFFF,D6EEFC,B5DDF7,FF7A59
+Jungle Night,0F1F1A,183029,244439,31594A,B7E36B
+Royal,1B1340,2E2266,443391,5C47B8,F2C14E
+Monochrome,111111,222222,3A3A3A,555555,FFFFFF
+Snow,E6E6E6,FFFFFF,F4F4F4,D4D4D4,1A73E8
+Bangladesh,006A4E,F4F1E8,CFE5D8,0E8A66,F42A41
+Boishakh,B3202A,FFF8EC,FFE2A8,F5A623,1D6B45
+Autumn,6E3B1E,F5E1C4,E0A96D,B86B35,556B2F
+Candy,FFD1EC,FFF0FA,C7F0FF,FFF3B0,FF5DA2
+Galaxy,090717,1C1640,31246B,4A2F80,FF6FD8
+Steel,2B3440,465365,5D6D83,778BA5,FF8C42
+Olive,4A4E2A,EEEAD0,CFCB9A,9C9F5C,C8553D
+Coral,FF8A75,FFF4F1,FFD4CB,FFB4A5,0F766E
+Teal,063F43,0C5C61,13797F,1E979D,FFD166
+Aurora,06141F,0E2A3B,12484F,1F6F64,8CF5C4
+Volcano,1A0A08,33130E,571C12,84290F,FF7A1A
+Sakura,FCE4EC,FFFFFF,FFF0F5,F8BBD0,AD1457
+Peach,FFDCC4,FFF8F2,FFE9DA,FFC9A3,D1495B
+Sapphire,08204A,0F3175,1747A6,2563C9,9BE7FF
+Emerald,032B22,07483A,0B6650,10866A,F4D35E
+Plum,2A0F2E,451A4A,632769,82378A,FFB3E6
+Graphite,1C1C1E,2C2C2E,3A3A3C,48484A,0A84FF
+Paper,EDE8DC,FBF8F0,F3EEE1,DDD5C2,A23B2A
+Matcha,DCE5C6,F7F9EE,E8EFD4,BFCF9A,5B7B32
+Denim,27405E,E7EEF6,BFD0E3,8FABC9,E0A458
+Wine,2B0A18,4A1129,6B1A3C,8C2751,E9C46A
+Bubblegum,B8E8FC,FFFFFF,FFE3F1,FFC6E5,7B2CBF
+Sandstone,C2A18A,F5ECE4,E6D3C4,D2B49C,3D5A6C
+Lagoon,B2F0E8,F0FFFD,CFF7F0,8FE3D8,006D77
+Carbon,050505,121212,1E1E1E,2A2A2A,FF3B30
+Gold,14110A,241F12,3A311B,574927,FFD700
+Lilac,E6DDF7,FFFFFF,F2EDFC,D5C6F2,6D4AC4
+Retro,264653,F1E9D2,E9C46A,F4A261,E76F51
+Storm,1F2933,323F4B,3E4C59,52606D,F0B429`.split('\n').concat(`Aurora Flow,0F2027,1B3A44,24505A,2F6670,43E8B0,2C5364
+Dusk Fade,2B1055,3C2270,4E3088,6441A0,FF9A8B,7597DE
+Ocean Deep,021B79,0E2E8C,1A429F,2857B2,4FD8FF,0575E6
+Sunset Blaze,8E2DE2,5B1E91,6F27A8,8432BD,FFC371,E0436B
+Berry Punch,41295A,533673,65448C,7852A5,FF6FA5,8F0F4F
+Emerald Glow,0B3D33,14574A,1D7060,278A76,C6F68D,11998E
+Midnight City,0F0C29,24243E,32325A,414176,FF4E8B,302B63
+Lava,200122,3A0A2E,551238,711B42,FF8A3D,6F0000
+Peach Sky,FFECD2,FFFFFF,FFF3E8,FFE0CC,E8604C,FCB69F
+Cotton Candy,A1C4FD,FFFFFF,EEF4FF,D8E6FF,D6538C,FBC2EB
+Fresh Mint,D4FC79,FFFFFF,F1FFF0,DDF7DC,0F8A6A,96E6A1
+Pearl,FDFBFB,FFFFFF,F1F3F8,E2E6EF,6C5CE7,D9DEEA`.split('\n')).map(l => l.split(','));
+P.push(...`Indigo Night,141E30,243B55,FFB347
+Royal Haze,141852,4A1D7A,F5C451
+Northern Lights,041B2D,0B5D5A,7CFFCB
+Crimson Tide,3A0610,7A1230,FFD166
+Deep Space,000000,2C3E50,4FD8FF
+Mystic Violet,1E0B36,5B2A86,FF8FD8
+Forest Mist,0B2B1F,2E5E4E,D9ED92
+Blue Lagoon,053B50,176B87,64F4D0
+Ember Glow,2A0A05,8A2B0E,FFB000
+Grape Soda,2D0B45,7B1FA2,FFE066
+Night Fade,232526,414345,FF6B6B
+Electric Blue,0A1172,1F4FD1,FFE600
+Magenta Dream,3B0A45,A4165F,7DF9FF
+Teal Depth,02202B,0F6E74,FFC15E
+Cocoa,2B1A12,6B4434,F2B880
+Plum Wine,28071F,6D214F,FDA7DF
+Cyber Punk,12002F,3F0071,00FFC6
+Moonlight,0F2027,4B6584,F7D794
+Red Velvet,1B0000,641220,FF758F
+Pine,061A14,1B4D3E,FFD60A
+Cobalt,0C1B4D,274690,FF9F1C
+Obsidian,0D0D0D,33272A,E0AA3E
+Morning Sky,BDE0FE,E0F4FF,2563EB
+Rose Water,FFD6E0,FFEFF3,C2185B
+Lemonade,FFF3A0,FFD6A5,E85D04
+Lilac Mist,E2D1F9,F8E8FF,7C3AED
+Mint Cream,C1F4D9,F1FFF8,047857
+Apricot,FFD3A5,FFAAA5,B23A48
+Sea Foam,B5FFFC,DFFFF0,0E7490
+Blush,FBD3E9,F8C8DC,9D174D
+Vanilla,FFF8E1,FFE7BA,A16207
+Cloud,E6E9F0,F8F9FC,4F46E5
+Spring,D9F99D,BBF7D0,15803D
+Coral Reef,FFC3A0,FFDEE9,BE123C
+Baby Blue,CFE2FF,EBDCFF,4338CA
+Sand Dune,EED9B7,F7EDDC,9A3412
+Iceberg,D4F1F9,E8EEFF,0369A1
+Tropical,FEE140,FFB088,9D174D`.split('\n').map(l => {
+  const [n, x, y, ac] = l.split(',');
+  const mixed = [0, 2, 4].map(i => (parseInt(x.substr(i, 2), 16) * .3 + parseInt(y.substr(i, 2), 16) * .7));
+  const dark = mixed[0] * .3 + mixed[1] * .6 + mixed[2] * .1 < 140;
+  const tone = t => [0, 2, 4].map(i => Math.round(parseInt(x.substr(i, 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('').toUpperCase();
+  return [n, x, ...(dark ? [.1, .18, .27] : [.85, .65, .45]).map(tone), ac, y];
+}));
+
+const rows = [[...'1234567890'], [...'qwertyuiop'], [...'asdfghjkl'],
+  ['SHIFT', ...'zxcvbnm', 'DELETE'], ['SYMBOLS', ',', 'SWITCH_LANGUAGE', 'SPACE', '.', 'ACTION']];
+const keys = rows.flat();
+const labels = { SHIFT:'⬆', DELETE:'⌫', SYMBOLS:'?123', SWITCH_LANGUAGE:'🌐', SPACE:'space', ACTION:'↵' };
+const widths = { SHIFT:1.5, DELETE:1.5, SYMBOLS:1.6, ACTION:1.6, SPACE:4 };
+
+const argb = h => '#FF' + h.replace('#', '').toUpperCase();
+const hex = v => '#' + v.slice(-6);
+const ink = h => { const n = parseInt(h.slice(-6), 16);
+  return (n >> 16) * .3 + (n >> 8 & 255) * .6 + (n & 255) * .1 > 140 ? '101318' : 'EFE7E5'; };
+const make = (bg, fg, radius = null, pill = null) => ({
+  background: argb(bg), gradient: null, foreground: argb(fg), stroke: null, shadow: null,
+  cornerRadiusDp: radius, isPill: pill, alpha: 1, skin: null,
+  pressedBackground: argb('EFE7E5'), pressedForeground: null, flatForeground: argb(fg)
+});
+
+const grad = (from, to) => ({ colors: [argb(from), argb(to)], angle: 135 });
+const css = v => '#' + v.slice(-6) + (v.length === 9 ? v.slice(1, 3) : '');
+const fill = (g, solid) => g && g.colors ? `linear-gradient(${g.angle || 135}deg, ${g.colors.map(css).join(',')})` : css(solid);
+const picked = new Set();
+let multi = false;
+let theme, selected = null, scope = 'one', current = P[0], dirty = false;
+
+let seed = 1;
+function preset(p, s = Math.random() * 2147483646 + 1 | 0) {
+  let x = seed = s;
+  const rnd = () => (x = x * 48271 % 2147483647) / 2147483647;
+  $('crop').hidden = true;
+  const [name, bg, a, b, c, ac, bg2] = current = p;
+  const solid = (col, raw) => ({ solidColor: raw || argb(col), gradient: null, image: null });
+  const base = col => make(col, ink(col), 8, false);
+  const over = {};
+  keys.forEach((k, i) => {
+    const col = k === 'ACTION' || rnd() < .12 ? ac : [a, b, c][rnd() * 3 | 0];
+    over[k] = make(col, ink(col));
+  });
+  theme = {
+    schemaVersion: 2, id: 'theme_' + Date.now(), name, author: $('author').value || '', version: 1,
+    isDark: ink(bg) === 'EFE7E5', background: solid(bg),
+    characterKey: base(a), functionalKey: base(b), actionKey: base(ac), spaceKey: null,
+    accentColor: argb(ac), shiftActiveColor: argb(ac),
+    suggestionBackground: solid(null, '#00' + bg), suggestionForeground: argb(ink(bg)),
+    moreKeysBackground: argb('EFE7E5'), guidelineColor: argb(ac), flatKeyLabelColor: argb(ink(bg)),
+    activeOptionHighlightColor: argb(ac), fontPath: null,
+    icons: Object.fromEntries('shift shiftOneShot capsLock backspace action language emoji settings voice search moreKeys'.split(' ').map(k => [k, null])),
+    perKeyOverrides: over, backgroundImageBase64: null
+  };
+  if (bg2) {
+    theme.background.gradient = grad(bg, bg2);
+    [theme.actionKey, ...keys.map(k => over[k])].filter(o => o.background === argb(ac))
+      .forEach(o => o.gradient = grad(ac, rotate(argb(ac), 45).slice(-6)));
+  }
+  dirty = false;
+  update();
+}
+
+const baseOf = k => k === 'ACTION' ? theme.actionKey
+  : k === 'SPACE' && theme.spaceKey ? theme.spaceKey
+  : k.length > 1 ? theme.functionalKey : theme.characterKey;
+const look = k => {
+  const s = { ...baseOf(k) };
+  for (const [p, v] of Object.entries(theme.perKeyOverrides[k] || {})) if (v !== null) s[p] = v;
+  return s;
+};
+const own = k => theme.perKeyOverrides[k] ||= { ...make('000000', '000000'), ...baseOf(k), cornerRadiusDp: null, isPill: null };
+
+// একই থিমের রংগুলো নতুন করে সাজায়
+function mix() {
+  const acc = theme.accentColor || theme.actionKey.background;
+  let pool = [...new Set(keys.map(k => look(k).background))].filter(c => c !== acc);
+  if (pool.length < 2) pool = [theme.characterKey.background, theme.functionalKey.background];
+  keys.forEach(k => {
+    const col = k === 'ACTION' || Math.random() < .12 ? acc : pool[Math.random() * pool.length | 0];
+    Object.assign(own(k), { gradient: col === acc ? theme.actionKey.gradient : null, background: look(k).background.slice(0, 3) + col.slice(-6), foreground: argb(ink(col)), flatForeground: argb(ink(col)) });
+  });
+  update();
+}
+
+// উজ্জ্বলতা একই রেখে রঙের আভা ঘুরিয়ে দেয়
+function rotate(v, deg) {
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(v.slice(-6).substr(i, 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  let h = !d ? 220 : 60 * (max === r ? (g - b) / d + 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  let s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  if (s < .15 && l < .93) s = .25;
+  h = (h + deg) % 360;
+  const f = n => { const k = (n + h / 30) % 12;
+    return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+  return v.slice(0, -6) + (f(0) + f(8) + f(4)).toUpperCase();
+}
+function shade() {
+  const deg = 40 + Math.random() * 280;
+  const turn = o => o && ['background', 'pressedBackground'].forEach(p => {
+    if (!o[p]) return;
+    if (p === 'background') { o[p] = rotate(o[p], deg); o.foreground = o.flatForeground = argb(ink(o[p])); }
+  });
+  [theme.characterKey, theme.functionalKey, theme.actionKey, theme.spaceKey, ...Object.values(theme.perKeyOverrides)].forEach(turn);
+  ['accentColor', 'shiftActiveColor', 'guidelineColor', 'activeOptionHighlightColor'].forEach(p => theme[p] && (theme[p] = rotate(theme[p], deg)));
+  const bgG = theme.background.gradient;
+  if (theme.background.solidColor) setBg(rotate(theme.background.solidColor, deg));
+  theme.background.gradient = bgG;
+  [theme.background, theme.actionKey, ...Object.values(theme.perKeyOverrides)].forEach(o => {
+    if (o.gradient && o.gradient.colors) o.gradient = { ...o.gradient, colors: o.gradient.colors.map(c => rotate(c, deg)) };
+  });
+  update();
+}
+function setBg(c) {
+  const fg = ink(c);
+  theme.background.solidColor = argb(hex(c));
+  theme.background.gradient = null;
+  theme.isDark = fg === 'EFE7E5';
+  theme.suggestionForeground = theme.flatKeyLabelColor = argb(fg);
+  if (theme.suggestionBackground) theme.suggestionBackground.solidColor = '#00' + c.slice(-6);
+}
+
+function render() {
+  $('kb').style.background = fill(theme.background.gradient, theme.background.solidColor || '#FF101318');
+  const img = theme.backgroundImageBase64;
+  $('noimgRow').hidden = !img;
+  if (img) {
+    const type = img.startsWith('iVBOR') ? 'png' : img.startsWith('UklGR') ? 'webp' : 'jpeg';
+    $('kb').style.background = `url("data:image/${type};base64,${img}") center / cover`;
+  }
+  $('kb').innerHTML = '';
+  rows.forEach(row => {
+    const div = document.createElement('div');
+    div.className = 'row';
+    row.forEach(k => {
+      const s = look(k), b = document.createElement('button');
+      b.className = 'key' + (picked.has(k) ? ' sel' : '');
+      b.textContent = labels[k] || k;
+      Object.assign(b.style, { flex: widths[k] || 1, background: fill(s.gradient, s.background), color: hex(s.foreground),
+        border: s.stroke ? `${s.stroke.widthDp}px solid ${hex(s.stroke.color)}` : 'none',
+        boxShadow: s.shadow ? (picked.has(k) ? '0 0 0 5px #000, ' : '') + `0 ${s.shadow.offsetYDp}px ${s.shadow.radiusDp}px ${hex(s.shadow.color)}` : '',
+        borderRadius: (s.isPill ? 99 : s.cornerRadiusDp) + 'px', opacity: s.alpha });
+      if (k.length > 1) b.style.fontSize = '14px';
+      b.onpointerdown = () => s.pressedBackground && (b.style.background = hex(s.pressedBackground));
+      b.onclick = () => {
+        if (brush) return applyBrush(k);
+        if (picked.has(k)) picked.delete(k);
+        else { if (!multi) picked.clear(); picked.add(k); }
+        selected = picked.has(k) ? k : [...picked].pop() || null;
+        update(false);
+      };
+      div.appendChild(b);
+    });
+    $('kb').appendChild(div);
+  });
+}
+const code = () => JSON.stringify(theme).replace(/"(cornerRadiusDp|alpha)":(\d+)(?=[,}])/g, '"$1":$2.0');
+
+function update(rewrite = true) {
+  render();
+  const s = look(selected || 'q');
+  $('selName').textContent = picked.size > 1 ? picked.size + ' keys' : picked.size ? labels[selected] || selected : 'none';
+  all$('[data-p]').forEach(el => {
+    const v = s[el.dataset.p];
+    if (el.type === 'checkbox') el.checked = !!v;
+    else el.value = el.type === 'color' ? hex(v || '#FFEFE7E5').toLowerCase() : v;
+  });
+  $('bg').value = hex(theme.background.solidColor || '#FF101318').toLowerCase();
+  $('tname').value = theme.name;
+  $('glass').value = 100 - Math.round(parseInt(s.background.slice(1, 3), 16) / 2.55);
+  $('strokeW').value = s.stroke?.widthDp || 0;
+  if (s.stroke?.color) $('strokeC').value = hex(s.stroke.color).toLowerCase();
+  $('shadowW').value = s.shadow?.offsetYDp || 0;
+  if (s.shadow?.color) $('shadowC').value = hex(s.shadow.color).toLowerCase();
+  $('author').value = theme.author;
+  if (rewrite) $('out').value = code();
+}
+
+function wave() {
+  const kb = $('kb');
+  kb.classList.remove('wave');
+  void kb.offsetWidth;
+  kb.querySelectorAll('.key').forEach((k, i) => k.style.animationDelay = i * 9 + 'ms');
+  kb.classList.add('wave');
+  clearTimeout(wave.t);
+  wave.t = setTimeout(() => kb.classList.remove('wave'), 900);
+}
+function setMulti(on) {
+  multi = on;
+  $('multiBtn').classList.toggle('on', on);
+  $('multiBtn').setAttribute('aria-pressed', on);
+  if (!on) { picked.clear(); if (selected) picked.add(selected); }
+  update(false);
+}
+$('multiBtn').onclick = () => { setMulti(!multi); toast(multi ? 'Tap keys to select several' : 'Single key mode'); };
+all$('#multi [data-g]').forEach(b => b.onclick = () => {
+  picked.clear();
+  [...b.dataset.g].forEach(k => picked.add(k));
+  selected = b.dataset.g[0];
+  setMulti(true);
+  toast(picked.size + ' keys selected');
+});
+// ---- Format painter (এক্সেলের মতো) ----
+let brush = null, locked = false, lastTap = 0;
+function showBrush() {
+  const b = $('brushBtn');
+  b.classList.toggle('on', !!brush);
+  b.setAttribute('aria-pressed', !!brush);
+  b.textContent = !brush ? '🖌️ Painter' : locked ? '🖌️ Locked' : '🖌️ Tap a key';
+  $('kb').classList.toggle('painting', !!brush);
+}
+$('brushBtn').onclick = () => {
+  const twice = Date.now() - lastTap < 400;
+  lastTap = Date.now();
+  if (brush && twice && !locked) { locked = true; showBrush(); return toast('Painter locked'); }
+  if (brush) { brush = null; locked = false; return showBrush(); }
+  if (!picked.size) return toast('Select a key to copy first', true);
+  const style = look(selected);
+  setMulti(false);
+  brush = JSON.parse(JSON.stringify(Object.fromEntries(['background', 'gradient', 'foreground', 'flatForeground',
+    'stroke', 'shadow', 'cornerRadiusDp', 'isPill', 'alpha', 'skin', 'pressedBackground', 'pressedForeground'].map(p => [p, style[p] ?? null]))));
+  showBrush();
+  toast('Style copied. Double-tap the painter to keep it on.');
+};
+function applyBrush(k) {
+  Object.assign(own(k), JSON.parse(JSON.stringify(brush)));
+  selected = k;
+  picked.clear();
+  picked.add(k);
+  dirty = true;
+  if (!locked) brush = null;
+  showBrush();
+  update();
+}
+function noKey() {
+  if (scope === 'all' || picked.size) return false;
+  toast('Select a key first', true);
+  return true;
+}
+function segment(id, fn) {
+  all$('#' + id + ' button').forEach(b => b.onclick = () => {
+    all$('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b));
+    fn(b.dataset);
+  });
+}
+segment('scope', d => scope = d.s);
+segment('filter', d => all$('#presets button').forEach(b => b.hidden = d.f === 'grad' ? !b.dataset.g : d.f !== 'all' && b.dataset.t !== d.f));
+
+all$('[data-p]').forEach(el => el.oninput = () => {
+  if (noKey()) return update(false);
+  const p = el.dataset.p;
+  const v = el.type === 'checkbox' ? el.checked : el.type === 'color' ? argb(el.value) : +el.value;
+  if (scope === 'all') [theme.characterKey, theme.functionalKey, theme.actionKey, theme.spaceKey].forEach(o => o && (o[p] = v, p === 'background' && (o.gradient = null)));
+  (scope === 'all' ? keys : [...picked]).forEach(k => {
+    const o = own(k);
+    o[p] = p === 'background' ? o[p].slice(0, 3) + v.slice(3) : v;
+    if (p === 'background') o.gradient = null;
+    if (p === 'foreground') o.flatForeground = v;
+  });
+  dirty = true;
+  update();
+});
+function setEffect(p, value) {
+  if (noKey()) return update(false);
+  if (scope === 'all') [theme.characterKey, theme.functionalKey, theme.actionKey, theme.spaceKey].forEach(o => o && (o[p] = value));
+  (scope === 'all' ? keys : [...picked]).forEach(k => own(k)[p] = value);
+  dirty = true;
+  update();
+}
+$('strokeW').oninput = $('strokeC').oninput = e => {
+  const w = e.target.id === 'strokeC' ? +$('strokeW').value || 1 : +e.target.value;
+  setEffect('stroke', w ? { color: argb($('strokeC').value), widthDp: w } : null);
+};
+$('shadowW').oninput = $('shadowC').oninput = e => {
+  const d = e.target.id === 'shadowC' ? +$('shadowW').value || 3 : +e.target.value;
+  setEffect('shadow', d ? { color: argb($('shadowC').value), radiusDp: d, offsetYDp: d } : null);
+};
+function setImage(data) {
+  theme.backgroundImageBase64 = data;
+  dirty = true;
+  update();
+  toast(data ? 'Background image added' : 'Background image removed');
+}
+// ---- ক্রপ, মুভ, জুম ও লাইভ Base64 ----
+let pic, zoom = 1, ox = 0, oy = 0, queued = false;
+const cv = $('cv'), pointers = new Map();
+function draw() {
+  const scale = Math.max(cv.width / pic.width, cv.height / pic.height) * zoom;
+  ox = Math.min(0, Math.max(cv.width - pic.width * scale, ox));
+  oy = Math.min(0, Math.max(cv.height - pic.height * scale, oy));
+  cv.getContext('2d').drawImage(pic, ox, oy, pic.width * scale, pic.height * scale);
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    if ($('crop').hidden) return;
+    const data = theme.backgroundImageBase64 = cv.toDataURL('image/jpeg', .82).split(',')[1];
+    dirty = true;
+    render();
+    $('out').value = code();
+    $('live').value = data;
+    $('size').textContent = `${cv.width} × ${cv.height}px, ${Math.round(data.length / 1024)} KB`;
+  });
+}
+function setZoom(z) {
+  const next = Math.max(1, Math.min(4, z)), r = next / zoom;
+  ox = cv.width / 2 - (cv.width / 2 - ox) * r;
+  oy = cv.height / 2 - (cv.height / 2 - oy) * r;
+  zoom = next;
+  $('zoom').value = zoom;
+  draw();
+}
+function openCrop(src, fail) {
+  const im = new Image();
+  im.onload = () => {
+    pic = im;
+    cv.width = 900;
+    cv.height = Math.round(900 * $('kb').offsetHeight / $('kb').offsetWidth);
+    const scale = Math.max(cv.width / im.width, cv.height / im.height);
+    ox = (cv.width - im.width * scale) / 2;
+    oy = (cv.height - im.height * scale) / 2;
+    zoom = 1;
+    $('zoom').value = 1;
+    $('crop').hidden = false;
+    draw();
+    toast('Drag to move, pinch or slide to zoom');
+  };
+  im.onerror = () => toast(fail, true);
+  im.src = src;
+}
+$('img').onchange = e => {
+  const f = e.target.files[0];
+  if (f) openCrop(URL.createObjectURL(f), 'Could not open that image. Try a JPG or PNG.');
+  e.target.value = '';
+};
+$('b64').onchange = e => {
+  const data = e.target.value.replace(/^data:image\/[a-z+]+;base64,/i, '').replace(/\s/g, '');
+  e.target.value = '';
+  if (data) openCrop('data:image/jpeg;base64,' + data, 'That Base64 is not a valid image');
+};
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, e); };
+cv.onpointerup = cv.onpointercancel = e => pointers.delete(e.pointerId);
+cv.onpointermove = e => {
+  const last = pointers.get(e.pointerId);
+  if (!last) return;
+  const other = [...pointers.values()].find(q => q.pointerId !== e.pointerId);
+  pointers.set(e.pointerId, e);
+  if (other) {
+    const before = Math.hypot(last.clientX - other.clientX, last.clientY - other.clientY);
+    if (before) setZoom(zoom * Math.hypot(e.clientX - other.clientX, e.clientY - other.clientY) / before);
+    return;
+  }
+  const k = cv.width / cv.clientWidth;
+  ox += (e.clientX - last.clientX) * k;
+  oy += (e.clientY - last.clientY) * k;
+  draw();
+};
+$('zoom').oninput = e => setZoom(+e.target.value);
+$('cropDone').onclick = () => { $('crop').hidden = true; toast('Background image saved'); };
+$('copy64').onclick = async () => {
+  try { await navigator.clipboard.writeText($('live').value); }
+  catch { $('live').select(); if (!document.execCommand('copy')) return toast('Could not copy. Select the text and copy it.', true); }
+  toast('Base64 copied');
+};
+$('noimg').onclick = () => ($('crop').hidden = true) && theme.backgroundImageBase64 && setImage(null);
+// গ্লাস: শুধু বাটনের ব্যাকগ্রাউন্ড স্বচ্ছ হয়, লেখা স্পষ্ট থাকে
+$('glass').oninput = e => {
+  const aa = Math.round((100 - e.target.value) * 2.55).toString(16).padStart(2, '0').toUpperCase();
+  const see = c => '#' + aa + c.slice(-6);
+  const set = o => {
+    o.background = see(o.background);
+    if (o.gradient && o.gradient.colors) o.gradient = { ...o.gradient, colors: o.gradient.colors.map(see) };
+  };
+  if (!picked.size) [theme.characterKey, theme.functionalKey, theme.actionKey, theme.spaceKey].forEach(o => o && set(o));
+  (picked.size ? [...picked] : keys).forEach(k => set(own(k)));
+  dirty = true;
+  update();
+};
+$('bg').oninput = e => { setBg(argb(e.target.value)); dirty = true; update(); };
+$('tname').onchange = e => { theme.name = e.target.value; update(); };
+$('author').onchange = e => { theme.author = e.target.value; update(); };
+
+// ---- কাস্টম পপআপ ও টোস্ট ----
+let answer;
+function ask(title, msg) {
+  $('askTitle').textContent = title;
+  $('askMsg').textContent = msg;
+  $('ask').classList.add('open');
+  return new Promise(r => answer = r);
+}
+const reply = v => { $('ask').classList.remove('open'); answer && answer(v); };
+$('yes').onclick = () => reply(true);
+$('no').onclick = () => reply(false);
+$('ask').onclick = e => e.target === $('ask') && reply(false);
+const safe = async () => !dirty || ask('Discard changes?', 'Your manual edits will be lost.');
+
+function toast(msg, bad) {
+  const t = document.createElement('div'), i = document.createElement('b');
+  t.className = 'toast' + (bad ? ' bad' : '');
+  i.textContent = bad ? '!' : '✓';
+  t.append(i, msg);
+  $('toasts').replaceChildren(t);
+  setTimeout(() => t.classList.add('out'), 2200);
+  setTimeout(() => t.remove(), 2500);
+}
+
+$('mix').onclick = () => { mix(); wave(); toast('Colors shuffled'); };
+$('shade').onclick = () => { shade(); wave(); toast('New shade created'); };
+$('reset').onclick = async () => { if (await safe()) { preset(current, seed); wave(); toast('Original colors restored'); } };
+
+function load(text) {
+  $('crop').hidden = true;
+  const old = theme;
+  try { theme = JSON.parse(text); theme.perKeyOverrides ||= {}; update(); }
+  catch { theme = old; update(false); toast('That code is not valid. Check the JSON.', true); return; }
+  dirty = true;
+  toast('Theme loaded');
+}
+$('apply').onclick = () => load($('out').value);
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (f) load(await f.text());
+  e.target.value = '';
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('out').value); }
+  catch { $('out').select(); if (!document.execCommand('copy')) return toast('Could not copy. Select the code and copy it.', true); }
+  toast('Code copied');
+};
+$('download').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([code()], { type: 'application/octet-stream' }));
+  a.download = (theme.name || 'theme') + '.bornothemepack';
+  a.click();
+  toast('Download started');
+};
+
+P.forEach(p => {
+  const btn = document.createElement('button'), dots = document.createElement('span');
+  btn.textContent = p[0];
+  btn.style.background = p[6] ? `linear-gradient(135deg, #${p[1]}, #${p[6]})` : '#' + p[1];
+  if (p[6]) btn.dataset.g = 1;
+  btn.style.color = '#' + ink(p[1]);
+  btn.dataset.t = ink(p[1]) === 'EFE7E5' ? 'dark' : 'light';
+  dots.className = 'dots';
+  p.slice(2, 6).forEach(c => { const i = document.createElement('i'); i.style.background = '#' + c; dots.append(i); });
+  btn.append(dots);
+  btn.onclick = async () => {
+    if (!await safe()) return;
+    preset(p);
+    wave();
+    all$('#presets button').forEach(x => x.classList.toggle('on', x === btn));
+    toast(p[0] + ' applied');
+  };
+  $('presets').appendChild(btn);
+});
+preset(P[0]);
+wave();
+
+// ---- ডার্ক / লাইট মোড ----
+function setMode(m) {
+  document.documentElement.dataset.mode = m;
+  $('mode').textContent = m === 'dark' ? '☀️ Light' : '🌙 Dark';
+  try { localStorage.setItem('mode', m); } catch {}
+}
+let saved;
+try { saved = localStorage.getItem('mode'); } catch {}
+setMode(saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+$('mode').onclick = () => setMode(document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark');
+
+// ---- কালার পিকার ----
+let target, h = 0, sat = 0, val = 0;
+function hsv2hex() {
+  const f = n => { const k = (n + h / 60) % 6;
+    return Math.round(255 * val * (1 - sat * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); };
+  return '#' + f(5) + f(3) + f(1);
+}
+function setHex(x) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(x.substr(i, 2), 16) / 255);
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  val = max; sat = max ? d / max : 0;
+  if (d) h = 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  paint();
+}
+function paint(typing) {
+  const c = hsv2hex();
+  $('sv').style.background = `linear-gradient(transparent, #000), linear-gradient(90deg, #fff, hsl(${h},100%,50%))`;
+  $('dot').style.left = sat * 100 + '%';
+  $('dot').style.top = (1 - val) * 100 + '%';
+  $('hue').value = h;
+  $('prev').style.background = c;
+  if (!typing) $('hex').value = c;
+}
+function pick(e) {
+  const r = $('sv').getBoundingClientRect(), clamp = n => Math.max(0, Math.min(1, n));
+  sat = clamp((e.clientX - r.left) / r.width);
+  val = 1 - clamp((e.clientY - r.top) / r.height);
+  paint();
+}
+$('sv').onpointerdown = e => { $('sv').setPointerCapture(e.pointerId); pick(e); };
+$('sv').onpointermove = e => e.buttons && pick(e);
+$('hue').oninput = e => { h = +e.target.value; paint(); };
+$('hex').oninput = e => {
+  const x = '#' + e.target.value.replace('#', '');
+  if (/^#[0-9a-f]{6}$/i.test(x)) { setHex(x); paint(true); }
+};
+'101318 FFFFFF EFE7E5 CE2810 FF8C42 FFC857 F4E66B 39FF14 2F9E7A 00E5FF 1A73E8 7C8CFF 8F5CFF FF5DA2 8E6B52 727679'.split(' ').forEach(c => {
+  const b = document.createElement('button');
+  b.style.background = '#' + c;
+  b.setAttribute('aria-label', '#' + c);
+  b.onclick = () => setHex('#' + c);
+  $('swatches').appendChild(b);
+});
+const close = () => $('modal').classList.remove('open');
+all$('input[type=color]').forEach(el => el.onclick = e => {
+  e.preventDefault();
+  if (el.id !== 'bg' && noKey()) return;
+  target = el; setHex(el.value); $('modal').classList.add('open');
+});
+$('cancel').onclick = close;
+$('modal').onclick = e => e.target === $('modal') && close();
+$('ok').onclick = () => {
+  target.value = hsv2hex();
+  target.dispatchEvent(new Event('input'));
+  close(); toast('Color applied');
+};
+addEventListener('keydown', e => { if (e.key === 'Escape') { close(); reply(false); } });
+</script>
+<!-- Background blur under keys -->
+<style>
+  #blurBox { margin-top: 8px; }
+  #blurBox[hidden] { display: none; }
+  #blurAmt { flex: 1; max-width: 60%; }
+  #blurAmt:disabled { opacity: .4; }
+</style>
+<script>
+(() => {
+  const box = document.createElement('div');
+  box.id = 'blurBox';
+  box.className = 'panel';
+  box.innerHTML = `
+    <label class="field">Blur under keys <input type="checkbox" id="blurOn"></label>
+    <label class="field">Blur amount <input type="range" id="blurAmt" min="1" max="20" value="6" disabled></label>`;
+  $('tools').after(box);
+
+  let source = null, applied = null, job = 0, shape = '';
+  const baseRender = render;
+
+  // তিনবার বক্স ব্লার (iPhone সহ সব ব্রাউজারে চলে)
+  function boxBlur(d, w, h, r) {
+    const pass = (len, lines, step, jump) => {
+      const line = new Float32Array(len);
+      for (let l = 0; l < lines; l++) {
+        for (let c = 0; c < 3; c++) {
+          const at = i => l * jump + Math.max(0, Math.min(len - 1, i)) * step + c;
+          for (let i = 0; i < len; i++) line[i] = d[at(i)];
+          const get = i => line[Math.max(0, Math.min(len - 1, i))];
+          let sum = 0;
+          for (let i = -r; i <= r; i++) sum += get(i);
+          for (let i = 0; i < len; i++) {
+            d[at(i)] = sum / (2 * r + 1);
+            sum += get(i + r + 1) - get(i - r);
+          }
+        }
+      }
+    };
+    for (let n = 0; n < 3; n++) {
+      pass(w, h, 4, w * 4);
+      pass(h, w, w * 4, 4);
+    }
+  }
+
+  function blurred(im, r) {
+    const small = document.createElement('canvas');
+    small.width = Math.min(450, im.width);
+    small.height = Math.max(1, Math.round(im.height * small.width / im.width));
+    const s = small.getContext('2d');
+    s.drawImage(im, 0, 0, small.width, small.height);
+    const px = s.getImageData(0, 0, small.width, small.height);
+    boxBlur(px.data, small.width, small.height, r);
+    s.putImageData(px, 0, 0);
+    const out = document.createElement('canvas');
+    out.width = im.width;
+    out.height = im.height;
+    const g = out.getContext('2d');
+    g.drawImage(im, 0, 0);
+    // শুধু বাটনগুলোর নিচের অংশ ব্লার হবে
+    const kb = $('kb'), k = Math.max(kb.offsetWidth / im.width, kb.offsetHeight / im.height);
+    const dx = (kb.offsetWidth - im.width * k) / 2, dy = (kb.offsetHeight - im.height * k) / 2;
+    g.beginPath();
+    kb.querySelectorAll('.key').forEach(b => {
+      const x = (b.offsetLeft - kb.offsetLeft - dx) / k, y = (b.offsetTop - kb.offsetTop - dy) / k;
+      const w = b.offsetWidth / k, h = b.offsetHeight / k;
+      const rad = Math.min(parseFloat(b.style.borderRadius) / k || 0, w / 2, h / 2);
+      g.roundRect ? g.roundRect(x, y, w, h, rad) : g.rect(x, y, w, h);
+    });
+    g.clip();
+    g.drawImage(small, 0, 0, out.width, out.height);
+    return out.toDataURL('image/jpeg', .82).split(',')[1];
+  }
+
+  function set(data) {
+    applied = data;
+    if (theme.backgroundImageBase64 === data) return;
+    theme.backgroundImageBase64 = data;
+    dirty = true;
+    baseRender();
+    $('out').value = code();
+    if (!$('crop').hidden) {
+      $('live').value = data;
+      $('size').textContent = Math.round(data.length / 1024) + ' KB';
+    }
+  }
+
+  function apply() {
+    const id = ++job, from = source;
+    if (!$('blurOn').checked) return set(from);
+    const im = new Image();
+    im.onload = () => {
+      const now = theme.backgroundImageBase64;
+      if (id !== job || (now !== from && now !== applied)) return;
+      set(blurred(im, +$('blurAmt').value));
+    };
+    im.src = 'data:image/jpeg;base64,' + from;
+  }
+
+  render = () => {
+    baseRender();
+    const cur = theme.backgroundImageBase64;
+    box.hidden = !cur;
+    const next = [...$('kb').querySelectorAll('.key')].map(b => b.style.borderRadius).join();
+    const moved = next !== shape;
+    shape = next;
+    if (cur && cur !== applied) { source = cur; apply(); }
+    else if (cur && moved && $('blurOn').checked) apply();
+  };
+
+  $('blurOn').onchange = () => {
+    $('blurAmt').disabled = !$('blurOn').checked;
+    // বাটন অস্বচ্ছ থাকলে ব্লার দেখা যায় না, তাই গ্লাস চালু হয়
+    if ($('blurOn').checked && look('q').background.slice(1, 3) === 'FF') {
+      $('glass').value = 60;
+      $('glass').dispatchEvent(new Event('input'));
+    }
+    if (theme.backgroundImageBase64) apply();
+    toast($('blurOn').checked ? 'Blur on' : 'Blur off');
+  };
+  $('blurAmt').oninput = () => theme.backgroundImageBase64 && apply();
+
+  render();
+})();
+</script>
+</body>
+</html>
